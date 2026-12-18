@@ -1,0 +1,487 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Powers of 3</title>
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #faf8ef;
+  font-family: Arial, sans-serif;
+  color: #51483f;
+}
+
+.game {
+  width: min(92vw, 460px);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+h1 {
+  font-size: 38px;
+  margin: 0;
+  color: #574b40;
+}
+
+.stats {
+  display: flex;
+  gap: 8px;
+}
+
+.stat {
+  background: #bbada0;
+  color: white;
+  padding: 8px 15px;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.stat span {
+  display: block;
+  font-size: 11px;
+}
+
+.stat strong {
+  font-size: 20px;
+}
+
+button {
+  border: none;
+  border-radius: 6px;
+  background: #8f7a66;
+  color: white;
+  padding: 10px 15px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.board {
+  background: #bbada0;
+  border-radius: 8px;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  touch-action: none;
+}
+
+.cell {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: #cdc1b4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(19px, 6vw, 32px);
+  font-weight: bold;
+  overflow: hidden;
+}
+
+.v3 { background: #eee4da; color: #776e65; }
+.v9 { background: #edcf9e; color: #76552c; }
+.v27 { background: #f2b179; color: white; }
+.v81 { background: #f59563; color: white; }
+.v243 { background: #ed7955; color: white; }
+.v729 { background: #e85d5d; color: white; }
+.v2187 { background: #c65c85; color: white; }
+.v6561 { background: #9065b5; color: white; }
+.vbig { background: #514b91; color: white; font-size: 20px; }
+
+.message {
+  text-align: center;
+  margin: 18px 0;
+  font-weight: bold;
+  min-height: 20px;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+@media (max-width: 400px) {
+  .header { flex-wrap: wrap; gap: 12px; }
+}
+
+.info-icon {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 10;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #8f7a66;
+  color: white;
+  font-size: 22px;
+  font-weight: bold;
+  cursor: help;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
+}
+
+.info-icon .tooltip {
+  position: absolute;
+  right: 0;
+  bottom: 54px;
+  width: 260px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #51483f;
+  color: white;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: normal;
+  text-align: left;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+  pointer-events: none;
+}
+
+.info-icon .tooltip::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  bottom: -8px;
+  border-width: 8px 8px 0;
+  border-style: solid;
+  border-color: #51483f transparent transparent;
+}
+
+.info-icon:hover .tooltip,
+.info-icon:focus-within .tooltip {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.info-icon .tooltip strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+</style>
+</head>
+
+<body>
+<div class="game">
+
+  <div class="header">
+    <h1 style="padding: 20px;">59049</h1>
+    
+    <i>A very shameless clone of 2048... but with 3s!<br> Try to get to 59049!</i>
+    <div class="stats">
+      <div class="stat">
+        <span>SCORE</span>
+        <strong id="score">0</strong>
+      </div>
+      <div class="stat">
+        <span>BEST TILE</span>
+        <strong id="best">3</strong>
+      </div>
+    </div>
+  </div>
+
+  <button onclick="newGame()">New Game</button>
+
+  <p>Combine matching powers of 3 to create bigger numbers!</p>
+
+  <div class="board" id="board"></div>
+
+  <div class="message" id="message">
+    Use arrow keys or WASD to move.
+  </div>
+
+  <div class="controls">
+    <button onclick="move('left')">←</button>
+    <button onclick="move('up')">↑</button>
+    <button onclick="move('down')">↓</button>
+    <button onclick="move('right')">→</button>
+  </div>
+  
+</div>
+
+<div class="info-icon" tabindex="0" aria-label="Why did you make this?">
+  ?
+  <div class="tooltip" role="tooltip">
+    <strong>Why did you make this?</strong>
+    I was bored and saw someone playing variants of 2048 online...
+  </div>
+</div>
+
+<script>
+const SIZE = 4;
+
+let grid;
+let score;
+let best;
+let gameOver;
+let won;
+
+function newGame() {
+  grid = Array.from(
+    { length: SIZE },
+    () => Array(SIZE).fill(0)
+  );
+
+  score = 0;
+  best = 3;
+  gameOver = false;
+  won = false;
+
+  spawnTile();
+  spawnTile();
+
+  document.getElementById("message").textContent =
+    "Use arrow keys or WASD to move.";
+
+  render();
+}
+
+function spawnTile() {
+  const empty = [];
+
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      if (grid[r][c] === 0) {
+        empty.push([r, c]);
+      }
+    }
+  }
+
+  if (empty.length === 0) return;
+
+  const [r, c] =
+    empty[Math.floor(Math.random() * empty.length)];
+
+  // 88% chance of 3, 12% chance of 9
+  grid[r][c] = Math.random() < 0.88 ? 3 : 9;
+}
+
+function render() {
+  const board = document.getElementById("board");
+  board.innerHTML = "";
+
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const value = grid[r][c];
+      const cell = document.createElement("div");
+
+      cell.className = "cell";
+
+      if (value) {
+        cell.textContent = value.toLocaleString();
+
+        const className = value <= 6561
+          ? "v" + value
+          : "vbig";
+
+        cell.classList.add(className);
+        best = Math.max(best, value);
+      }
+
+      board.appendChild(cell);
+    }
+  }
+
+  document.getElementById("score").textContent =
+    score.toLocaleString();
+
+  document.getElementById("best").textContent =
+    best.toLocaleString();
+}
+
+function move(direction) {
+  if (gameOver) return;
+
+  const oldGrid = grid.map(row => [...row]);
+  let points = 0;
+
+  for (let i = 0; i < SIZE; i++) {
+    let line = [];
+
+    // Extract a row or column in movement order
+    for (let j = 0; j < SIZE; j++) {
+      let r, c;
+
+      if (direction === "left") {
+        r = i; c = j;
+      } else if (direction === "right") {
+        r = i; c = SIZE - 1 - j;
+      } else if (direction === "up") {
+        r = j; c = i;
+      } else {
+        r = SIZE - 1 - j; c = i;
+      }
+
+      if (grid[r][c] !== 0) {
+        line.push(grid[r][c]);
+      }
+    }
+
+    // Merge adjacent equal tiles
+    let merged = [];
+
+    for (let j = 0; j < line.length; j++) {
+      if (
+        j + 1 < line.length &&
+        line[j] === line[j + 1]
+      ) {
+        const newValue = line[j] * 3;
+
+        merged.push(newValue);
+        points += newValue;
+
+        j++; // Skip the second tile
+      } else {
+        merged.push(line[j]);
+      }
+    }
+
+    // Write the resulting line back to the grid
+    for (let j = 0; j < SIZE; j++) {
+      let r, c;
+
+      if (direction === "left") {
+        r = i; c = j;
+      } else if (direction === "right") {
+        r = i; c = SIZE - 1 - j;
+      } else if (direction === "up") {
+        r = j; c = i;
+      } else {
+        r = SIZE - 1 - j; c = i;
+      }
+
+      grid[r][c] = merged[j] || 0;
+    }
+  }
+
+  // Only spawn a tile if the board actually changed
+  const changed = grid.some((row, r) =>
+    row.some((value, c) => value !== oldGrid[r][c])
+  );
+
+  if (!changed) return;
+
+  score += points;
+  spawnTile();
+
+  const highest = Math.max(...grid.flat());
+
+  if (highest >= 59049 && !won) {
+    won = true;
+    document.getElementById("message").textContent =
+      "You reached 3¹⁰! Amazing!";
+  } else if (points > 0) {
+    document.getElementById("message").textContent =
+      "+" + points.toLocaleString() + " points!";
+  }
+
+  render();
+
+  if (!canMove()) {
+    gameOver = true;
+    document.getElementById("message").textContent =
+      "Game Over! Final score: " + score;
+  }
+}
+
+function canMove() {
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      if (grid[r][c] === 0) return true;
+
+      if (
+        c < SIZE - 1 &&
+        grid[r][c] === grid[r][c + 1]
+      ) return true;
+
+      if (
+        r < SIZE - 1 &&
+        grid[r][c] === grid[r + 1][c]
+      ) return true;
+    }
+  }
+
+  return false;
+}
+
+// Keyboard controls
+document.addEventListener("keydown", event => {
+  const keys = {
+    ArrowLeft: "left",
+    ArrowRight: "right",
+    ArrowUp: "up",
+    ArrowDown: "down",
+    a: "left",
+    d: "right",
+    w: "up",
+    s: "down"
+  };
+
+  if (keys[event.key]) {
+    event.preventDefault();
+    move(keys[event.key]);
+  }
+});
+
+// Mobile swipe controls
+let touchStart = null;
+
+document.getElementById("board").addEventListener(
+  "touchstart",
+  event => {
+    const t = event.changedTouches[0];
+    touchStart = [t.clientX, t.clientY];
+  },
+  { passive: true }
+);
+
+document.getElementById("board").addEventListener(
+  "touchend",
+  event => {
+    if (!touchStart) return;
+
+    const t = event.changedTouches[0];
+    const dx = t.clientX - touchStart[0];
+    const dy = t.clientY - touchStart[1];
+
+    touchStart = null;
+
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 25) {
+      return;
+    }
+
+    if (Math.abs(dx) > Math.abs(dy)) {
+      move(dx > 0 ? "right" : "left");
+    } else {
+      move(dy > 0 ? "down" : "up");
+    }
+  },
+  { passive: true }
+);
+
+// Start the game
+newGame();
+</script>
+</body>
+</html>
